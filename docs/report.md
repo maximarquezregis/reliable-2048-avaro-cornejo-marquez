@@ -187,7 +187,7 @@ The broader trace also introduced a new spurious candidate in the global `Board:
 The Board invariant from `repOK()` that Daikon also inferred is `this.grid[] elements != null`. 
 And the Cell invariant from `repOK()` that Daikon also inferred is `this.value >= 0`.
 
-The Cell invariant that we have in `repOK()` but Daikon didn't infer is `isPowerOf2(this.value)`. That is because its template library does not generally express custom predicates or bitwise properties such as `(value & (value - 1)) == 0`. It can infer simpler properties like `this.value >= 0`, but not that a value belongs to the set of powers of two.
+The Cell invariant that we have in `repOK()` but Daikon didn't infer at the object level (`Cell:::OBJECT`) is `isPowerOf2(this.value)`. That is because `0` (the empty cell) is a valid value that is not a power of two, so Daikon can only infer the weaker `this.value >= 0` there. Daikon does infer `this.value is a power of 2` at method-level program points where the cell is known to be non-empty (for example `Cell.canMergeWith`, `Cell.mergeWith` and `Cell.isEmpty`), as shown in the table below. Its template library cannot express the custom predicate for the whole object (`value == 0 || isPowerOf2(value)`), only per-program-point properties.
 And the Board `repOK()` doesn't have any invariant that Daikon didn't infer.
 
 Daikon inferred many useful invariants that we didn't include in our Board `repOK()`, those are informed in the [Generated invariants](#generated-invariants) section.
@@ -233,10 +233,20 @@ To eliminate the remaining spurious invariants at both the object and method lev
 | `Board.moveUp/Down/Left/Right():::EXIT` | `this.score >= orig(this.score)` | Yes | Yes, ensures the score is monotonically non-decreasing | Correct and useful |
 | `Board.moveUp/Down/Left/Right():::EXIT` | `(return == false) ==> (this.score == orig(this.score))` | Yes | Yes, a no-op move must not change the score | Correct and useful |
 | `Board.getCell` / `setCell` / `validatePosition:::ENTER` | `0 <= row <= size(this.grid[])-1` and `0 <= col <= size(this.grid[])-1` | Yes | Yes, captures the valid grid bounds precondition | Correct and useful |
-| `Board.clearBoard():::ENTER` | `Board.DEFAULT_SIZE <= this.size` | Yes | Yes, reflects that `clearBoard()` iterates up to `DEFAULT_SIZE` | Correct and useful |
-| `Cell.canMergeWith(Cell):::EXIT` | `(return == true) ==> (this.value == other.value && this.value >= 2 && this.value is a power of 2)` | Yes | Yes, captures the exact mergeability condition | Correct and useful |
+| `Board.getCell` / `setCell` / `validatePosition:::ENTER` | `Board.WINNING_VALUE > row`, `Board.WINNING_VALUE > col` (and `this.size >= 2` in `setCell`) | No | No | Spurious and incorrect: they only reflect the board sizes observed; `Board(int)` accepts any `size > 0` |
+| `Board$Position:::OBJECT` | `this.row >= 0`, `this.col >= 0` | No | No | Spurious and incorrect: the `Position` constructor does not validate its arguments, and a Randoop trace with `new Position(-1, -1)` refutes both |
+| `Board.clearBoard():::ENTER` | `Board.DEFAULT_SIZE <= this.size` (and `Board.WINNING_VALUE >= this.score`) | No | No, `clearBoard()` iterates up to `this.size`, not `DEFAULT_SIZE` | Spurious and incorrect: `DaikonTestTrace` only calls `clearBoard()` on boards with `size >= DEFAULT_SIZE`; `new Board(2).clearBoard()` refutes it |
+| `Cell.canMergeWith(Cell):::EXIT` | `(return == true) ==> (this.value == other.value && this.value >= 2 && this.value is a power of 2)` | Yes | Yes, captures a necessary condition for mergeability (it does not state the reverse implication) | Correct and useful |
 | `Cell.mergeWith(Cell):::EXIT` | `2 * this.value - return.value == 0` and `return.value is a power of 2` | Yes | Yes, verifies that merging doubles the tile value | Correct and useful |
 | `Cell.isPowerOf2(int):::EXIT` | `(return == true) ==> (orig(n) is a power of 2)` | Yes | Yes, captures the predicate's postcondition | Correct and useful |
 
 With these expanded traces, all previously spurious `Board:::OBJECT` invariants (`this.size one of {1, 4, 5}`, `DEFAULT_SIZE >= size(this.grid[])-1`, `DEFAULT_SIZE <= this.size`, `WINNING_VALUE != this.score`, and `this.score % this.size == 0`) disappeared, leaving only the `WINNING_VALUE > size` bound due to excluding the `2048x2048` board from dynamic tracing.
 
+
+#### Additional traces tried
+
+We also re-ran Daikon with extra traces to check whether the results above change:
+
+- **Long fuzzer traces only** (`MainCLI` games on `4x4`, `5x5`, `8x8`, `10x10` and `21x21` boards, 1000 to 10000 moves each): no new useful invariant. Because they only exercise `MainCLI`, they bring back spurious invariants that the expanded traces had removed (`Board.DEFAULT_SIZE <= this.size`, `this.size one of {4, 5}` at some program points, `Cell.canMergeWith` returning `true` iff `this.value == other.value`, among others).
+- **Expanded traces + Randoop** (`randoopTests.RegressionTest`): no new useful invariant. The only effect is that `Board$Position:::OBJECT` loses `this.row >= 0` and `this.col >= 0`, because Randoop builds `Position` objects with negative coordinates.
+- **EvoSuite and the manual JUnit 5 suites** were not included: the EvoSuite runner does not work under Chicory instrumentation, and the manual tests build boards up to `1000x1000`, which makes the trace too large.
