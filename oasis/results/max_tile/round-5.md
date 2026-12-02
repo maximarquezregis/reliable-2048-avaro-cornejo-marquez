@@ -40,3 +40,7 @@ java.util.Arrays.stream(board).allMatch(v -> v <= result) && (result == 0 || jav
 **Verdict:** no evidence that the assertion is too strong or too weak.
 
 Next step (developer): edit the assertion in `cases/max_tile/case.json` and run the tool again for a new round, or stop here and keep this assertion.
+
+**Qué significa la postcondición:** Ninguna ficha es mayor que el resultado y el resultado es una de las fichas (o 0 si no hay fichas): es la definición de máximo.
+
+**Decisión:** No se encontró evidencia de que sea demasiado fuerte ni demasiado débil, así que la elegimos como postcondición final y no la cambiamos.

@@ -59,3 +59,7 @@ public class Subject {
 **Verdict:** false negative → strengthen the assertion.
 
 Next step (developer): edit the assertion in `cases/max_tile/case.json` and run the tool again for a new round, or stop here and keep this assertion.
+
+**Qué significa la postcondición:** Ninguna ficha del tablero es mayor que el resultado (el resultado es una cota superior).
+
+**Decisión:** No es válida porque es demasiado débil: un resultado más grande que el máximo (por ejemplo el doble) también la cumple. Elegimos cambiarla por `java.util.Arrays.stream(board).allMatch(v -> v <= result) && (result == 0 || java.util.Arrays.stream(board).anyMatch(v -> v == result))`.

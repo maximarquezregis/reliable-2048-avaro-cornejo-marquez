@@ -40,3 +40,7 @@ result == java.util.Arrays.stream(board).filter(v -> v == 0).count()
 **Verdict:** no evidence that the assertion is too strong or too weak.
 
 Next step (developer): edit the assertion in `cases/count_empty/case.json` and run the tool again for a new round, or stop here and keep this assertion.
+
+**Qué significa la postcondición:** El resultado es exactamente la cantidad de celdas en 0 del tablero.
+
+**Decisión:** No se encontró evidencia de que sea demasiado fuerte ni demasiado débil, así que la elegimos como postcondición final y no la cambiamos.

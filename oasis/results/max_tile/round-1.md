@@ -42,3 +42,7 @@ result >= 2 && result <= 2048
 **Verdict:** false positive → weaken or refine the assertion.
 
 Next step (developer): edit the assertion in `cases/max_tile/case.json` and run the tool again for a new round, or stop here and keep this assertion.
+
+**Qué significa la postcondición:** La ficha más alta del tablero está entre 2 y 2048.
+
+**Decisión:** No es válida porque es demasiado fuerte: un tablero vacío es válido y su máximo es 0. Elegimos cambiarla por `result >= 0 && result <= 2048`.

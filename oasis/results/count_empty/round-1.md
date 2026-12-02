@@ -59,3 +59,7 @@ public class Subject {
 **Verdict:** false negative → strengthen the assertion.
 
 Next step (developer): edit the assertion in `cases/count_empty/case.json` and run the tool again for a new round, or stop here and keep this assertion.
+
+**Qué significa la postcondición:** La cantidad de celdas vacías no es negativa.
+
+**Decisión:** No es válida porque es demasiado débil: un método que cuenta las celdas no vacías devuelve un número equivocado y la aserción no lo detecta. Elegimos cambiarla por `result == java.util.Arrays.stream(board).filter(v -> v == 0).count()`.

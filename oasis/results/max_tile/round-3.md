@@ -59,3 +59,7 @@ public class Subject {
 **Verdict:** false negative → strengthen the assertion.
 
 Next step (developer): edit the assertion in `cases/max_tile/case.json` and run the tool again for a new round, or stop here and keep this assertion.
+
+**Qué significa la postcondición:** El resultado no es negativo (no dice nada sobre el tablero).
+
+**Decisión:** No es válida porque es demasiado débil: un método que ignora la primera celda devuelve un máximo equivocado y la aserción no lo detecta. Elegimos cambiarla por `result >= 0 && java.util.Arrays.stream(board).allMatch(v -> v <= result)`.
